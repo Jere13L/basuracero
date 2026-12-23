@@ -159,13 +159,28 @@
     const results = [];
     for (const file of files) {
       if (!file.type.startsWith("image/")) continue;
-      const dataUrl = await new Promise((resolve) => {
+      const compressed = await new Promise((resolve) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
         reader.onerror = () => resolve(null);
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(reader.result);
+          img.onload = () => {
+            const maxW = 900;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return resolve(reader.result);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = reader.result;
+        };
         reader.readAsDataURL(file);
       });
-      if (dataUrl) results.push(dataUrl);
+      if (compressed) results.push(compressed);
     }
     return results;
   }
@@ -212,7 +227,7 @@
       active
         .map((p) => {
           const logoHtml = p.logoUrl
-            ? `<img src="${escapeHtml(p.logoUrl)}" alt="${escapeHtml(p.name)}" />`
+            ? `<img src="${escapeHtml(p.logoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" />`
             : escapeHtml(getInitials(p.name));
 
           return `
@@ -449,7 +464,7 @@
         const photosHtml =
           m.photos && m.photos.length
             ? `<div class="material-photos-row">${m.photos
-                .map((src) => `<img src="${src}" alt="${escapeHtml(m.name)}" class="material-thumb" />`)
+                .map((src) => `<img src="${src}" alt="${escapeHtml(m.name)}" class="material-thumb" loading="lazy" decoding="async" />`)
                 .join("")}</div>`
             : "";
 
@@ -483,7 +498,7 @@
       </p>
       <p style="margin:0 0 18px;font-size:0.95rem;">${escapeHtml(p.description)}</p>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;background:var(--surface-soft);border-radius:10px;margin-bottom:18px;font-size:0.84rem;">
+      <div class="provider-specs-grid">
         <div><strong>Horarios de retiro:</strong><br/>${escapeHtml(p.schedule || "A coordinar")}</div>
         <div><strong>Facturación / Trazabilidad:</strong><br/>${escapeHtml(p.billing || "A consultar")}</div>
         <div><strong>Volumen mínimo:</strong><br/>${escapeHtml(p.minVolume || "A convenir")}</div>
