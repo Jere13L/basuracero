@@ -555,6 +555,109 @@ button, input, select {
   align-items: end;
 }
 
+.filters-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+}
+
+/* Tabs Oferta vs Demanda */
+.market-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.market-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.market-tab.active {
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: #FFFFFF;
+}
+
+.tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.market-tab.active .tab-count {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Fotos de material y métricas */
+.material-photos-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.material-thumb {
+  width: 68px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.portal-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.portal-metric-card {
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.portal-metric-card strong {
+  display: block;
+  font-size: 1.5rem;
+  color: var(--green-800);
+  line-height: 1.1;
+}
+
+.portal-metric-card span {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.admin-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .filter-field {
   display: flex;
   flex-direction: column;

@@ -2,9 +2,11 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    providers: "bc_providers_v1",
-    accounts: "bc_accounts_v1",
-    session: "bc_session_v1"
+    providers: "bc_providers_v2",
+    demands: "bc_demands_v2",
+    accounts: "bc_accounts_v2",
+    session: "bc_session_v2",
+    adminUnlocked: "bc_admin_v2"
   };
 
   const ZONE_COORDS = {
@@ -18,19 +20,37 @@
     "Patagonia": { lat: -38.9516, lng: -68.0591 }
   };
 
+  const PLAN_MONTHS = {
+    Mensual: 1,
+    Trimestral: 3,
+    Semestral: 6,
+    Anual: 12
+  };
+
   // --- Estado ---
   let providers = loadStorage(STORAGE_KEYS.providers, window.BASURA_CERO_SEED.providers);
+  let demands = loadStorage(STORAGE_KEYS.demands, window.BASURA_CERO_SEED.demands);
   let accounts = loadStorage(STORAGE_KEYS.accounts, window.BASURA_CERO_SEED.demoAccounts);
   let sessionEmail = loadStorage(STORAGE_KEYS.session, null);
-  let userLocation = null; // { lat, lng, label }
+  let adminUnlocked = loadStorage(STORAGE_KEYS.adminUnlocked, false);
+  let userLocation = null;
+  let activeMarketTab = "supply";
 
   // --- Referencias DOM ---
   const el = {
     metricProviders: document.getElementById("metricProviders"),
+    supplyTabCount: document.getElementById("supplyTabCount"),
+    demandTabCount: document.getElementById("demandTabCount"),
+    supplyView: document.getElementById("supplyView"),
+    demandView: document.getElementById("demandView"),
+    btnOpenDemandModal: document.getElementById("btnOpenDemandModal"),
+    demandsGrid: document.getElementById("demandsGrid"),
+
     filterQuery: document.getElementById("filterQuery"),
     filterMaterial: document.getElementById("filterMaterial"),
     filterZone: document.getElementById("filterZone"),
     filterFormat: document.getElementById("filterFormat"),
+    filterLogistics: document.getElementById("filterLogistics"),
     filterType: document.getElementById("filterType"),
     btnResetFilters: document.getElementById("btnResetFilters"),
     btnEmptyReset: document.getElementById("btnEmptyReset"),
@@ -41,7 +61,6 @@
     providersGrid: document.getElementById("providersGrid"),
     emptyState: document.getElementById("emptyState"),
 
-    // Modales
     providerModal: document.getElementById("providerModal"),
     providerModalBody: document.getElementById("providerModalBody"),
     closeProviderModal: document.getElementById("closeProviderModal"),
@@ -53,7 +72,15 @@
     portalBtnLabel: document.getElementById("portalBtnLabel"),
     portalStatusDot: document.getElementById("portalStatusDot"),
 
-    // Afiliación
+    demandModal: document.getElementById("demandModal"),
+    closeDemandModal: document.getElementById("closeDemandModal"),
+    demandForm: document.getElementById("demandForm"),
+
+    adminModal: document.getElementById("adminModal"),
+    adminModalBody: document.getElementById("adminModalBody"),
+    closeAdminModal: document.getElementById("closeAdminModal"),
+    btnOpenAdmin: document.getElementById("btnOpenAdmin"),
+
     affiliationForm: document.getElementById("affiliationForm"),
     affPlan: document.getElementById("affPlan"),
     affFeedback: document.getElementById("affFeedback"),
@@ -74,7 +101,7 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // Ignorar si el almacenamiento está restringido
+      // Ignorar si excede cuota local
     }
   }
 
@@ -100,6 +127,12 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   }
 
+  function buildDemandWhatsAppUrl(demand) {
+    const phone = sanitizePhone(demand.whatsapp);
+    const msg = `Hola ${demand.companyName}, vi su búsqueda en *Basura Cero Argentina* por *${demand.materialNeeded}* (${demand.monthlyVolume}). Podemos abastecerlos, ¿coordinamos?`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  }
+
   function haversineKm(lat1, lng1, lat2, lng2) {
     const toRad = (deg) => (deg * Math.PI) / 180;
     const R = 6371;
@@ -111,15 +144,60 @@
     return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  // --- Filtrado y Renderizado del Buscador ---
+  function addMonthsToDate(months) {
+    const d = new Date();
+    d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0, 10);
+  }
+
+  async function readCompressedPhotos(fileList, maxCount = 3) {
+    const files = Array.from(fileList || []).slice(0, maxCount);
+    const results = [];
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+      if (dataUrl) results.push(dataUrl);
+    }
+    return results;
+  }
+
+  function trackWhatsAppClick(providerId) {
+    const p = providers.find((item) => item.id === providerId);
+    if (!p) return;
+    p.whatsappClicks = (p.whatsappClicks || 0) + 1;
+    saveStorage(STORAGE_KEYS.providers, providers);
+  }
+
+  // --- Tabs Oferta vs Demanda ---
+  function switchMarketTab(tab) {
+    activeMarketTab = tab;
+    document.querySelectorAll(".market-tab").forEach((btn) => {
+      const isActive = btn.dataset.marketTab === tab;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
+    });
+    el.supplyView.classList.toggle("hidden", tab !== "supply");
+    el.demandView.classList.toggle("hidden", tab !== "demand");
+    el.btnOpenDemandModal.classList.toggle("hidden", tab !== "demand");
+    el.btnGeoSort.classList.toggle("hidden", tab !== "supply");
+  }
+
+  // --- Filtrado y Renderizado de Oferta ---
   function getFilteredProviders() {
     const q = el.filterQuery.value.trim().toLowerCase();
     const mat = el.filterMaterial.value;
     const zone = el.filterZone.value;
     const format = el.filterFormat.value;
+    const logistics = el.filterLogistics.value;
     const type = el.filterType.value;
 
     let list = providers
+      .filter((p) => p.status === "active")
       .map((p) => {
         const distanceKm =
           userLocation && typeof p.lat === "number" && typeof p.lng === "number"
@@ -130,18 +208,18 @@
       .filter((p) => {
         if (zone !== "all" && p.zone !== zone) return false;
         if (type !== "all" && p.type !== type) return false;
+        if (logistics !== "all" && p.logistics !== logistics) return false;
 
-        if (mat !== "all" && !p.materials.some((m) => m.category === mat)) {
-          return false;
-        }
-        if (format !== "all" && !p.materials.some((m) => m.format === format)) {
-          return false;
-        }
+        if (mat !== "all" && !p.materials.some((m) => m.category === mat)) return false;
+        if (format !== "all" && !p.materials.some((m) => m.format === format)) return false;
+
         if (q) {
           const haystack = [
             p.name,
             p.city,
             p.zone,
+            p.logistics,
+            p.billing,
             p.description,
             ...p.materials.map((m) => `${m.category} ${m.name} ${m.format}`)
           ]
@@ -159,8 +237,10 @@
   }
 
   function renderProviders() {
+    const activeTotal = providers.filter((p) => p.status === "active").length;
     const list = getFilteredProviders();
-    el.metricProviders.textContent = String(providers.length);
+    el.metricProviders.textContent = String(activeTotal);
+    el.supplyTabCount.textContent = String(activeTotal);
     el.resultsCount.textContent =
       list.length === 1
         ? "Mostrando 1 proveedor disponible"
@@ -195,7 +275,7 @@
             <div>
               <div class="provider-top">
                 <span class="tag tag-green">${escapeHtml(p.type)}</span>
-                ${p.verified ? `<span class="tag tag-neutral">Afiliado Basura Cero</span>` : ""}
+                <span class="tag tag-neutral">${escapeHtml(p.logistics || "Retiro en planta")}</span>
               </div>
               <h3 class="provider-name">${escapeHtml(p.name)}</h3>
               <div class="provider-location">
@@ -209,11 +289,11 @@
 
             <div>
               <div class="provider-meta-row">
-                <span>${escapeHtml(p.minVolume || "Consultar volumen")}</span>
+                <span>${escapeHtml(p.billing || "Consultar facturación")}</span>
                 <span>${escapeHtml(p.materials[0]?.monthlyCapacity || "")}</span>
               </div>
               <div class="provider-actions" style="margin-top:12px;">
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" data-wa-provider="${escapeHtml(p.id)}">
                   Coordinar por WhatsApp
                 </a>
                 <button type="button" class="btn btn-outline btn-sm" data-view-provider="${escapeHtml(p.id)}">
@@ -227,11 +307,46 @@
       .join("");
   }
 
+  function renderDemands() {
+    el.demandTabCount.textContent = String(demands.length);
+    el.demandsGrid.innerHTML = demands
+      .map(
+        (d) => `
+        <article class="provider-card">
+          <div>
+            <div class="provider-top">
+              <span class="tag tag-green">Busca comprar · ${escapeHtml(d.category)}</span>
+              <span class="tag tag-neutral">${escapeHtml(d.zone)}</span>
+            </div>
+            <h3 class="provider-name">${escapeHtml(d.materialNeeded)}</h3>
+            <div class="provider-location">
+              <span>Empresa: <strong>${escapeHtml(d.companyName)}</strong></span>
+            </div>
+            <p class="provider-desc">${escapeHtml(d.notes || "Coordinación directa con compras.")}</p>
+          </div>
+          <div>
+            <div class="provider-meta-row">
+              <span>Volumen: <strong>${escapeHtml(d.monthlyVolume)}</strong></span>
+              <span>Publicado: ${escapeHtml(d.createdAt || "")}</span>
+            </div>
+            <div class="provider-actions" style="margin-top:12px;">
+              <a href="${buildDemandWhatsAppUrl(d)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+                Ofrecer material por WhatsApp
+              </a>
+            </div>
+          </div>
+        </article>
+      `
+      )
+      .join("");
+  }
+
   function resetFilters() {
     el.filterQuery.value = "";
     el.filterMaterial.value = "all";
     el.filterZone.value = "all";
     el.filterFormat.value = "all";
+    el.filterLogistics.value = "all";
     el.filterType.value = "all";
     renderProviders();
   }
@@ -264,9 +379,7 @@
         el.geoStatusBadge.classList.remove("hidden");
         renderProviders();
       },
-      () => {
-        applyFallbackLocation("Centro CABA (ubicación aproximada)");
-      },
+      () => applyFallbackLocation("Centro CABA (ubicación aproximada)"),
       { timeout: 6000 }
     );
   }
@@ -284,28 +397,41 @@
     const p = providers.find((item) => item.id === providerId);
     if (!p) return;
 
+    p.viewsCount = (p.viewsCount || 0) + 1;
+    saveStorage(STORAGE_KEYS.providers, providers);
+
     const materialsRows = p.materials
-      .map(
-        (m) => `
-        <div class="portal-material-item">
-          <div>
-            <strong>${escapeHtml(m.name)}</strong>
-            <div style="font-size:0.82rem;color:var(--ink-muted);">
-              ${escapeHtml(m.category)} · Formato: ${escapeHtml(m.format)} · Capacidad: ${escapeHtml(m.monthlyCapacity || "A consultar")}
+      .map((m) => {
+        const photosHtml =
+          m.photos && m.photos.length
+            ? `<div class="material-photos-row">${m.photos
+                .map((src) => `<img src="${src}" alt="${escapeHtml(m.name)}" class="material-thumb" />`)
+                .join("")}</div>`
+            : "";
+
+        return `
+          <div class="portal-material-item" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <strong>${escapeHtml(m.name)}</strong>
+                <div style="font-size:0.82rem;color:var(--ink-muted);">
+                  ${escapeHtml(m.category)} · Formato: ${escapeHtml(m.format)} · Capacidad: ${escapeHtml(m.monthlyCapacity || "A consultar")}
+                </div>
+              </div>
+              <a href="${buildWhatsAppUrl(p, m.name)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" data-wa-provider="${escapeHtml(p.id)}">
+                Consultar
+              </a>
             </div>
+            ${photosHtml}
           </div>
-          <a href="${buildWhatsAppUrl(p, m.name)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
-            Consultar
-          </a>
-        </div>
-      `
-      )
+        `;
+      })
       .join("");
 
     el.providerModalBody.innerHTML = `
       <div class="provider-top" style="margin-bottom:8px;">
         <span class="tag tag-green">${escapeHtml(p.type)}</span>
-        <span class="tag tag-neutral">Plan ${escapeHtml(p.plan || "Activo")}</span>
+        <span class="tag tag-neutral">${escapeHtml(p.logistics || "Retiro en planta")}</span>
       </div>
       <h2 id="modalProviderName" style="margin:0 0 6px;font-size:1.45rem;">${escapeHtml(p.name)}</h2>
       <p style="margin:0 0 14px;font-size:0.9rem;color:var(--ink-muted);">
@@ -315,13 +441,15 @@
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;background:var(--surface-soft);border-radius:10px;margin-bottom:18px;font-size:0.84rem;">
         <div><strong>Horarios de retiro:</strong><br/>${escapeHtml(p.schedule || "A coordinar")}</div>
+        <div><strong>Facturación / Trazabilidad:</strong><br/>${escapeHtml(p.billing || "A consultar")}</div>
         <div><strong>Volumen mínimo:</strong><br/>${escapeHtml(p.minVolume || "A convenir")}</div>
+        <div><strong>Logística:</strong><br/>${escapeHtml(p.logistics || "Retiro en planta")}</div>
       </div>
 
       <h3 style="margin:0 0 10px;font-size:1rem;">Materiales disponibles</h3>
       <div style="margin-bottom:18px;">${materialsRows}</div>
 
-      <a href="${buildWhatsAppUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">
+      <a href="${buildWhatsAppUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block" data-wa-provider="${escapeHtml(p.id)}">
         Coordinar compra directa por WhatsApp
       </a>
     `;
@@ -329,10 +457,10 @@
     el.providerModal.classList.remove("hidden");
   }
 
-  // --- Afiliación (Wizard de 3 pasos: Cuenta -> Empresa -> Materiales) ---
+  // --- Afiliación (Wizard 3 pasos) ---
   let wizardStep = 1;
   let draftMaterials = [];
-  let authProvider = "email"; // "email" | "google"
+  let authProvider = "email";
 
   function setWizardStep(step) {
     wizardStep = step;
@@ -362,7 +490,7 @@
           <div>
             <strong>${escapeHtml(m.name)}</strong>
             <div style="font-size:0.78rem;color:var(--ink-muted);">
-              ${escapeHtml(m.category)} · ${escapeHtml(m.format)} · ${escapeHtml(m.monthlyCapacity)}
+              ${escapeHtml(m.category)} · ${escapeHtml(m.format)} · ${escapeHtml(m.monthlyCapacity)} · ${m.photos?.length || 0} foto(s)
             </div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-remove-draft="${idx}" style="color:#991B1B;">Quitar</button>
@@ -379,7 +507,7 @@
     });
   }
 
-  function handleAffiliationSubmit(e) {
+  async function handleAffiliationSubmit(e) {
     e.preventDefault();
     const name = document.getElementById("affName").value.trim();
     const type = document.getElementById("affType").value;
@@ -387,19 +515,24 @@
     const city = document.getElementById("affCity").value.trim();
     const whatsapp = document.getElementById("affWhatsapp").value.trim();
     const email = document.getElementById("affEmail").value.trim().toLowerCase();
+    const logistics = document.getElementById("affLogistics").value;
+    const billing = document.getElementById("affBilling").value;
     const plan = el.affPlan.value;
     const password = document.getElementById("affPassword").value;
 
     const pendingMatName = document.getElementById("affMaterialsDesc").value.trim();
     if (pendingMatName) {
+      const photos = await readCompressedPhotos(document.getElementById("affMaterialPhotos").files);
       draftMaterials.push({
         category: document.getElementById("affMaterialCat").value,
         format: document.getElementById("affFormat").value,
         name: pendingMatName,
-        monthlyCapacity: document.getElementById("affMaterialCap").value.trim() || "Consultar stock"
+        monthlyCapacity: document.getElementById("affMaterialCap").value.trim() || "Consultar stock",
+        photos
       });
       document.getElementById("affMaterialsDesc").value = "";
       document.getElementById("affMaterialCap").value = "";
+      document.getElementById("affMaterialPhotos").value = "";
     }
 
     if (draftMaterials.length === 0) {
@@ -423,8 +556,14 @@
       whatsapp,
       email,
       authProvider,
+      logistics,
+      billing,
       plan,
-      verified: true,
+      status: "pending",
+      expiresAt: null,
+      verified: false,
+      viewsCount: 0,
+      whatsappClicks: 0,
       schedule: "Lun a Vie (a coordinar por WhatsApp)",
       minVolume: "Consultar por lote",
       description: `Organización afiliada en ${city}. Comercialización directa de ${matSummary}.`,
@@ -449,7 +588,7 @@
     renderProviders();
 
     showFeedback(
-      `¡Registro completado para ${name}! Tus materiales ya están publicados en el buscador y tu sesión quedó abierta en 'Mi Cuenta' (Plan ${plan}).`,
+      `¡Solicitud enviada para ${name}! Tu cuenta quedó creada y tu perfil está pendiente de activación de membresía (${plan}). Nuestro equipo te contactará por WhatsApp para finalizar el alta (podés aprobarla desde "Admin" en el pie de página para probar).`,
       "success"
     );
   }
@@ -484,7 +623,7 @@
         <span class="section-kicker">Portal de Afiliados</span>
         <h2 id="portalModalTitle" style="margin:0 0 8px;">Ingresar a mi cuenta</h2>
         <p style="margin:0 0 18px;font-size:0.9rem;color:var(--ink-muted);">
-          Gestioná tus materiales publicados y consultá el estado de tu membresía en Basura Cero Argentina.
+          Consultá tus estadísticas de visitas y clics a WhatsApp, y administrá tus materiales publicados.
         </p>
 
         <form id="portalLoginForm">
@@ -501,7 +640,7 @@
         </form>
 
         <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);text-align:center;">
-          <p style="margin:0 0 10px;font-size:0.82rem;color:var(--ink-muted);">¿Querés probar cómo administra su vidriera una cooperativa?</p>
+          <p style="margin:0 0 10px;font-size:0.82rem;color:var(--ink-muted);">¿Querés probar cómo ve sus métricas una cooperativa?</p>
           <button type="button" class="btn btn-outline btn-sm" id="btnDemoLogin">
             Probar con Cooperativa EcoSur (Demo)
           </button>
@@ -544,6 +683,12 @@
       return;
     }
 
+    const statusLabels = {
+      active: `Membresía ${prov.plan} Activa${prov.expiresAt ? ` (vence ${prov.expiresAt})` : ""}`,
+      pending: `Pendiente de activación (Plan ${prov.plan})`,
+      paused: `Perfil pausado (Plan ${prov.plan})`
+    };
+
     const matListHtml = prov.materials
       .map(
         (m, idx) => `
@@ -565,15 +710,22 @@
     el.portalModalBody.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
         <div>
-          <span class="tag tag-green">Membresía ${escapeHtml(prov.plan || "Activa")}</span>
+          <span class="tag tag-green">${escapeHtml(statusLabels[prov.status] || prov.plan)}</span>
           <h2 id="portalModalTitle" style="margin:6px 0 2px;font-size:1.35rem;">${escapeHtml(prov.name)}</h2>
-          <span style="font-size:0.83rem;color:var(--ink-muted);">${escapeHtml(prov.city)} · ${escapeHtml(prov.email)}</span>
+          <span style="font-size:0.83rem;color:var(--ink-muted);">${escapeHtml(prov.city)} · ${escapeHtml(prov.logistics)} · ${escapeHtml(prov.billing)}</span>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="btnLogout">Cerrar sesión</button>
       </div>
 
-      <div style="padding:12px 14px;background:var(--green-50);border:1px solid var(--green-100);border-radius:10px;font-size:0.84rem;margin-bottom:18px;">
-        Tu perfil está visible en el buscador público. Cualquier material que agregues o quites aquí se actualiza al instante.
+      <div class="portal-metrics-grid">
+        <div class="portal-metric-card">
+          <strong>${prov.viewsCount || 0}</strong>
+          <span>Vistas a tu ficha</span>
+        </div>
+        <div class="portal-metric-card">
+          <strong>${prov.whatsappClicks || 0}</strong>
+          <span>Clics a tu WhatsApp</span>
+        </div>
       </div>
 
       <h3 style="margin:0 0 10px;font-size:1rem;">Tus materiales publicados (${prov.materials.length})</h3>
@@ -616,6 +768,10 @@
             <input type="text" id="newMatCap" placeholder="Ej. 8 tn/mes" />
           </div>
         </div>
+        <div class="form-group">
+          <label for="newMatPhotos">Fotos del lote (opcional, hasta 3)</label>
+          <input type="file" id="newMatPhotos" accept="image/*" multiple />
+        </div>
         <button type="submit" class="btn btn-primary btn-sm">Agregar material al buscador</button>
       </form>
     `;
@@ -637,15 +793,17 @@
       });
     });
 
-    document.getElementById("addMaterialForm").addEventListener("submit", (e) => {
+    document.getElementById("addMaterialForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("newMatName").value.trim();
       if (!name) return;
+      const photos = await readCompressedPhotos(document.getElementById("newMatPhotos").files);
       prov.materials.push({
         category: document.getElementById("newMatCat").value,
         format: document.getElementById("newMatFormat").value,
         name,
-        monthlyCapacity: document.getElementById("newMatCap").value.trim() || "A consultar"
+        monthlyCapacity: document.getElementById("newMatCap").value.trim() || "A consultar",
+        photos
       });
       saveStorage(STORAGE_KEYS.providers, providers);
       renderProviders();
@@ -653,16 +811,170 @@
     });
   }
 
+  // --- Panel de Administración y Moderación ---
+  function openAdminModal() {
+    renderAdminContent();
+    el.adminModal.classList.remove("hidden");
+  }
+
+  function renderAdminContent() {
+    if (!adminUnlocked) {
+      el.adminModalBody.innerHTML = `
+        <span class="section-kicker">Moderación Basura Cero</span>
+        <h2 id="adminModalTitle" style="margin:0 0 8px;">Acceso Administrador</h2>
+        <p style="margin:0 0 16px;font-size:0.88rem;color:var(--ink-muted);">
+          Ingresá la clave de administración para aprobar solicitudes, gestionar membresías y revisar métricas. (Clave demo: <code>basuracero2026</code>)
+        </p>
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label for="adminPinInput">Clave de administrador</label>
+            <input type="password" id="adminPinInput" required placeholder="••••••••" />
+          </div>
+          <div id="adminLoginErr" class="form-feedback error hidden" style="margin-bottom:12px;"></div>
+          <button type="submit" class="btn btn-primary btn-block">Ingresar al panel</button>
+        </form>
+      `;
+
+      document.getElementById("adminLoginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pin = document.getElementById("adminPinInput").value;
+        if (pin !== window.BASURA_CERO_SEED.adminPin) {
+          const err = document.getElementById("adminLoginErr");
+          err.textContent = "Clave incorrecta.";
+          err.classList.remove("hidden");
+          return;
+        }
+        adminUnlocked = true;
+        saveStorage(STORAGE_KEYS.adminUnlocked, true);
+        renderAdminContent();
+      });
+      return;
+    }
+
+    const pendingCount = providers.filter((p) => p.status === "pending").length;
+    const activeCount = providers.filter((p) => p.status === "active").length;
+
+    const rowsHtml = providers
+      .map((p) => {
+        const badgeClass = p.status === "active" ? "tag-green" : "tag-neutral";
+        const statusText =
+          p.status === "active" ? "Activa" : p.status === "pending" ? "Pendiente" : "Pausada";
+        const waContact = `https://wa.me/${sanitizePhone(p.whatsapp)}?text=${encodeURIComponent(
+          `Hola ${p.name}, te escribimos desde Basura Cero Argentina por tu solicitud de afiliación (Plan ${p.plan}).`
+        )}`;
+
+        return `
+          <div class="admin-row">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+              <div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <div style="font-size:0.8rem;color:var(--ink-muted);">
+                  ${escapeHtml(p.city)} · Plan ${escapeHtml(p.plan)} · Vence: ${escapeHtml(p.expiresAt || "Sin definir")}
+                </div>
+                <div style="font-size:0.78rem;color:var(--ink-soft);">
+                  Vistas: ${p.viewsCount || 0} · Clics WhatsApp: ${p.whatsappClicks || 0}
+                </div>
+              </div>
+              <span class="tag ${badgeClass}">${statusText}</span>
+            </div>
+            <div class="admin-row-actions">
+              ${
+                p.status !== "active"
+                  ? `<button type="button" class="btn btn-primary btn-sm" data-admin-action="approve" data-id="${escapeHtml(p.id)}">Aprobar y Activar</button>`
+                  : `<button type="button" class="btn btn-outline btn-sm" data-admin-action="pause" data-id="${escapeHtml(p.id)}">Pausar</button>`
+              }
+              <button type="button" class="btn btn-outline btn-sm" data-admin-action="renew" data-id="${escapeHtml(p.id)}">
+                Renovar (+${PLAN_MONTHS[p.plan] || 1}m)
+              </button>
+              <a href="${waContact}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
+                Enviar cotización WhatsApp
+              </a>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    el.adminModalBody.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <div>
+          <span class="section-kicker">Panel de Moderación</span>
+          <h2 id="adminModalTitle" style="margin:0;font-size:1.35rem;">Gestión de Membresías</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnAdminLock">Salir</button>
+      </div>
+
+      <div class="portal-metrics-grid">
+        <div class="portal-metric-card">
+          <strong>${pendingCount}</strong>
+          <span>Solicitudes pendientes</span>
+        </div>
+        <div class="portal-metric-card">
+          <strong>${activeCount}</strong>
+          <span>Membresías activas</span>
+        </div>
+      </div>
+
+      <div>${rowsHtml}</div>
+    `;
+
+    document.getElementById("btnAdminLock").addEventListener("click", () => {
+      adminUnlocked = false;
+      saveStorage(STORAGE_KEYS.adminUnlocked, false);
+      renderAdminContent();
+    });
+
+    el.adminModalBody.querySelectorAll("[data-admin-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.adminAction;
+        const id = btn.dataset.id;
+        const prov = providers.find((item) => item.id === id);
+        if (!prov) return;
+
+        if (action === "approve") {
+          prov.status = "active";
+          prov.verified = true;
+          if (!prov.expiresAt) prov.expiresAt = addMonthsToDate(PLAN_MONTHS[prov.plan] || 1);
+        } else if (action === "pause") {
+          prov.status = "paused";
+        } else if (action === "renew") {
+          prov.status = "active";
+          prov.expiresAt = addMonthsToDate(PLAN_MONTHS[prov.plan] || 1);
+        }
+
+        saveStorage(STORAGE_KEYS.providers, providers);
+        renderProviders();
+        renderAdminContent();
+      });
+    });
+  }
+
   // --- Eventos ---
   function initEvents() {
-    [el.filterQuery, el.filterMaterial, el.filterZone, el.filterFormat, el.filterType].forEach((input) => {
+    [
+      el.filterQuery,
+      el.filterMaterial,
+      el.filterZone,
+      el.filterFormat,
+      el.filterLogistics,
+      el.filterType
+    ].forEach((input) => {
       input.addEventListener("input", renderProviders);
       input.addEventListener("change", renderProviders);
+    });
+
+    document.querySelectorAll(".market-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchMarketTab(btn.dataset.marketTab));
     });
 
     el.btnResetFilters.addEventListener("click", resetFilters);
     el.btnEmptyReset.addEventListener("click", resetFilters);
     el.btnGeoSort.addEventListener("click", handleGeoSort);
+
+    document.addEventListener("click", (e) => {
+      const waBtn = e.target.closest("[data-wa-provider]");
+      if (waBtn) trackWhatsAppClick(waBtn.getAttribute("data-wa-provider"));
+    });
 
     el.providersGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-view-provider]");
@@ -680,6 +992,37 @@
       if (e.target === el.portalModal) el.portalModal.classList.add("hidden");
     });
 
+    el.btnOpenDemandModal.addEventListener("click", () => el.demandModal.classList.remove("hidden"));
+    el.closeDemandModal.addEventListener("click", () => el.demandModal.classList.add("hidden"));
+    el.demandModal.addEventListener("click", (e) => {
+      if (e.target === el.demandModal) el.demandModal.classList.add("hidden");
+    });
+
+    el.demandForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      demands.unshift({
+        id: `dem-${Date.now()}`,
+        companyName: document.getElementById("demCompany").value.trim(),
+        zone: document.getElementById("demZone").value,
+        category: document.getElementById("demCategory").value,
+        monthlyVolume: document.getElementById("demVolume").value.trim(),
+        materialNeeded: document.getElementById("demMaterial").value.trim(),
+        whatsapp: document.getElementById("demWhatsapp").value.trim(),
+        notes: document.getElementById("demNotes").value.trim(),
+        createdAt: new Date().toISOString().slice(0, 10)
+      });
+      saveStorage(STORAGE_KEYS.demands, demands);
+      el.demandForm.reset();
+      el.demandModal.classList.add("hidden");
+      renderDemands();
+    });
+
+    el.btnOpenAdmin.addEventListener("click", openAdminModal);
+    el.closeAdminModal.addEventListener("click", () => el.adminModal.classList.add("hidden"));
+    el.adminModal.addEventListener("click", (e) => {
+      if (e.target === el.adminModal) el.adminModal.classList.add("hidden");
+    });
+
     el.plansPreview.addEventListener("click", (e) => {
       const pill = e.target.closest(".plan-pill");
       if (!pill) return;
@@ -689,7 +1032,6 @@
     el.affPlan.addEventListener("change", syncPlanPills);
     el.affiliationForm.addEventListener("submit", handleAffiliationSubmit);
 
-    // Eventos del wizard de 3 pasos
     document.getElementById("btnGoogleSignup").addEventListener("click", () => {
       authProvider = "google";
       const emailInput = document.getElementById("affEmail");
@@ -735,20 +1077,23 @@
 
     document.getElementById("btnStep3Back").addEventListener("click", () => setWizardStep(2));
 
-    document.getElementById("btnAddDraftMaterial").addEventListener("click", () => {
+    document.getElementById("btnAddDraftMaterial").addEventListener("click", async () => {
       const name = document.getElementById("affMaterialsDesc").value.trim();
       if (!name) {
         showFeedback("Escribí el nombre del material antes de agregarlo a la lista.", "error");
         return;
       }
+      const photos = await readCompressedPhotos(document.getElementById("affMaterialPhotos").files);
       draftMaterials.push({
         category: document.getElementById("affMaterialCat").value,
         format: document.getElementById("affFormat").value,
         name,
-        monthlyCapacity: document.getElementById("affMaterialCap").value.trim() || "Consultar stock"
+        monthlyCapacity: document.getElementById("affMaterialCap").value.trim() || "Consultar stock",
+        photos
       });
       document.getElementById("affMaterialsDesc").value = "";
       document.getElementById("affMaterialCap").value = "";
+      document.getElementById("affMaterialPhotos").value = "";
       el.affFeedback.classList.add("hidden");
       renderDraftMaterials();
     });
@@ -764,6 +1109,8 @@
       if (e.key === "Escape") {
         el.providerModal.classList.add("hidden");
         el.portalModal.classList.add("hidden");
+        el.demandModal.classList.add("hidden");
+        el.adminModal.classList.add("hidden");
       }
     });
   }
@@ -773,4 +1120,5 @@
   syncPlanPills();
   updateHeaderSession();
   renderProviders();
+  renderDemands();
 })();
