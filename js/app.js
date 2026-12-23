@@ -77,6 +77,8 @@
     demandForm: document.getElementById("demandForm"),
 
     affiliatesMarqueeTrack: document.getElementById("affiliatesMarqueeTrack"),
+    btnMobileMenu: document.getElementById("btnMobileMenu"),
+    mobileNav: document.getElementById("mobileNav"),
 
     adminModal: document.getElementById("adminModal"),
     adminModalBody: document.getElementById("adminModalBody"),
@@ -499,10 +501,9 @@
     el.providerModal.classList.remove("hidden");
   }
 
-  // --- Afiliación (Wizard 3 pasos) ---
+  // --- Afiliación (2 pasos sin login en la landing: 1. Empresa -> 2. Materiales) ---
   let wizardStep = 1;
   let draftMaterials = [];
-  let authProvider = "email";
 
   function setWizardStep(step) {
     wizardStep = step;
@@ -560,7 +561,6 @@
     const logistics = document.getElementById("affLogistics").value;
     const billing = document.getElementById("affBilling").value;
     const plan = el.affPlan.value;
-    const password = document.getElementById("affPassword").value;
 
     const pendingMatName = document.getElementById("affMaterialsDesc").value.trim();
     if (pendingMatName) {
@@ -578,7 +578,12 @@
     }
 
     if (draftMaterials.length === 0) {
-      showFeedback("Agregá al menos un material que venda tu empresa o cooperativa.", "error");
+      showFeedback("Agregá al menos un material que venda o busque tu empresa.", "error");
+      return;
+    }
+
+    if (accounts.some((acc) => acc.email === email)) {
+      showFeedback("Ese correo ya está registrado. Ingresá desde 'Mi Cuenta' arriba a la derecha.", "error");
       return;
     }
 
@@ -597,7 +602,6 @@
       lng: baseCoord.lng + (Math.random() - 0.5) * 0.03,
       whatsapp,
       email,
-      authProvider,
       logistics,
       billing,
       plan,
@@ -613,24 +617,20 @@
     };
 
     providers.unshift(newProvider);
-    accounts.push({ email, password: password || "google-oauth", providerId: newId, authProvider });
-    sessionEmail = email;
+    accounts.push({ email, password: "google-oauth", providerId: newId });
 
     saveStorage(STORAGE_KEYS.providers, providers);
     saveStorage(STORAGE_KEYS.accounts, accounts);
-    saveStorage(STORAGE_KEYS.session, sessionEmail);
 
     draftMaterials = [];
-    authProvider = "email";
     el.affiliationForm.reset();
     renderDraftMaterials();
     setWizardStep(1);
     syncPlanPills();
-    updateHeaderSession();
     renderProviders();
 
     showFeedback(
-      `¡Solicitud enviada para ${name}! Tu cuenta quedó creada y tu perfil está pendiente de activación de membresía (${plan}). Nuestro equipo te contactará por WhatsApp para finalizar el alta (podés aprobarla desde "Admin" en el pie de página para probar).`,
+      `¡Solicitud enviada para ${name}! Nuestro equipo revisará tu alta (Plan ${plan}) y te contactará por WhatsApp. Cuando esté activa, podrás ingresar desde 'Mi Cuenta'.`,
       "success"
     );
   }
@@ -663,10 +663,22 @@
     if (!sessionEmail) {
       el.portalModalBody.innerHTML = `
         <span class="section-kicker">Portal de Afiliados</span>
-        <h2 id="portalModalTitle" style="margin:0 0 8px;">Ingresar a mi cuenta</h2>
+        <h2 id="portalModalTitle" style="margin:0 0 8px;">Ingresar a Mi Cuenta</h2>
         <p style="margin:0 0 18px;font-size:0.9rem;color:var(--ink-muted);">
-          Consultá tus estadísticas de visitas y clics a WhatsApp, y administrá tus materiales publicados.
+          Consultá tus estadísticas de visitas y clics a WhatsApp, y administrá tus publicaciones.
         </p>
+
+        <button type="button" class="btn-google" id="btnPortalGoogleLogin">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continuar con Google</span>
+        </button>
+
+        <div class="wizard-divider"><span>o ingresá con tu correo</span></div>
 
         <form id="portalLoginForm">
           <div class="form-group">
@@ -688,6 +700,13 @@
           </button>
         </div>
       `;
+
+      document.getElementById("btnPortalGoogleLogin").addEventListener("click", () => {
+        sessionEmail = "ecosur@basuracero-demo.org.ar";
+        saveStorage(STORAGE_KEYS.session, sessionEmail);
+        updateHeaderSession();
+        renderPortalContent();
+      });
 
       document.getElementById("portalLoginForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1110,50 +1129,33 @@
     el.affPlan.addEventListener("change", syncPlanPills);
     el.affiliationForm.addEventListener("submit", handleAffiliationSubmit);
 
-    document.getElementById("btnGoogleSignup").addEventListener("click", () => {
-      authProvider = "google";
-      const emailInput = document.getElementById("affEmail");
-      if (!emailInput.value.trim()) {
-        emailInput.value = `empresa.${Date.now().toString().slice(-4)}@gmail.com`;
-      }
-      document.getElementById("affPassword").value = "google-oauth";
-      setWizardStep(2);
-      showFeedback(
-        "Modo demo Google: continuá completando los datos de tu empresa. (Luego conectaremos el Client ID real de Google OAuth).",
-        "success"
-      );
-    });
+    if (el.btnMobileMenu && el.mobileNav) {
+      el.btnMobileMenu.addEventListener("click", () => {
+        const isHidden = el.mobileNav.classList.toggle("hidden");
+        el.btnMobileMenu.setAttribute("aria-expanded", String(!isHidden));
+      });
+      el.mobileNav.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          el.mobileNav.classList.add("hidden");
+          el.btnMobileMenu.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
 
     document.getElementById("btnStep1Next").addEventListener("click", () => {
-      const email = document.getElementById("affEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("affPassword").value;
-      if (!email || !email.includes("@") || pass.length < 6) {
-        showFeedback("Ingresá un correo válido y una contraseña de al menos 6 caracteres.", "error");
-        return;
-      }
-      if (accounts.some((acc) => acc.email === email)) {
-        showFeedback("Ese correo ya está registrado. Ingresá desde 'Mi Cuenta'.", "error");
-        return;
-      }
-      authProvider = "email";
-      setWizardStep(2);
-    });
-
-    document.getElementById("btnStep2Back").addEventListener("click", () => setWizardStep(1));
-
-    document.getElementById("btnStep2Next").addEventListener("click", () => {
       const name = document.getElementById("affName").value.trim();
       const city = document.getElementById("affCity").value.trim();
       const whatsapp = document.getElementById("affWhatsapp").value.trim();
-      if (!name || !city || !whatsapp) {
-        showFeedback("Completá el nombre de la empresa/cooperativa, localidad y WhatsApp.", "error");
+      const email = document.getElementById("affEmail").value.trim().toLowerCase();
+      if (!name || !city || !whatsapp || !email || !email.includes("@")) {
+        showFeedback("Completá el nombre de la empresa, localidad, WhatsApp y un correo válido.", "error");
         return;
       }
-      setWizardStep(3);
+      setWizardStep(2);
       renderDraftMaterials();
     });
 
-    document.getElementById("btnStep3Back").addEventListener("click", () => setWizardStep(2));
+    document.getElementById("btnStep2Back").addEventListener("click", () => setWizardStep(1));
 
     document.getElementById("btnAddDraftMaterial").addEventListener("click", async () => {
       const name = document.getElementById("affMaterialsDesc").value.trim();

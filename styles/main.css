@@ -50,6 +50,7 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   line-height: 1.6;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -145,6 +146,35 @@ button, input, select {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mobile-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 24px 18px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  gap: 12px;
+}
+
+.mobile-nav a {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 6px 0;
 }
 
 .dot-status {
@@ -1016,6 +1046,10 @@ button, input, select {
   margin-bottom: 22px;
 }
 
+.wizard-steps-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .wizard-step {
   display: flex;
   align-items: center;
@@ -1278,30 +1312,85 @@ button, input, select {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .filters-row {
+  .filters-row,
+  .filters-row-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reset-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-nav {
+    display: none;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .section-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .market-tabs .btn {
+    margin-left: 0 !important;
+    width: 100%;
   }
 }
 
 @media (max-width: 680px) {
-  .main-nav {
-    display: none;
+  .container {
+    padding: 0 16px;
   }
 
   .pillars-grid,
   .steps-grid,
   .providers-grid,
   .filters-row,
+  .filters-row-5,
   .form-row,
-  .plans-grid {
+  .plans-grid,
+  .portal-metrics-grid {
     grid-template-columns: 1fr;
   }
 
   .hero {
-    padding: 44px 0;
+    padding: 36px 0 44px;
+  }
+
+  .hero-metrics {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .hero-ctas .btn {
+    width: 100%;
   }
 
   .section {
-    padding: 56px 0;
+    padding: 48px 0;
+  }
+
+  .affiliation-form,
+  .hero-card,
+  .modal-card {
+    padding: 20px 16px;
+  }
+
+  .provider-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .provider-actions .btn {
+    width: 100%;
+  }
+
+  .hide-xs {
+    display: none;
   }
 }
