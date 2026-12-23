@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basura Cero Argentina — Red de Exposición Circular</title>
+  <meta name="description" content="Plataforma de exposición para cooperativas de reciclaje y empresas de economía circular en Argentina. Buscá materiales reciclados por cercanía y coordiná directo por WhatsApp." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <!-- Header / Navegación Minimalista -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand" aria-label="Basura Cero Argentina Inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+            <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12" />
+            <path d="m14 16-3 3 3 3" />
+            <path d="M8.293 13.596 7.196 9.5 3.1 10.598" />
+            <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" />
+            <path d="m13.378 9.633 4.096 1.098 1.097-4.096" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Basura Cero</strong>
+          <small>Argentina · Red Circular</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#objetivos">Objetivos</a>
+        <a href="#servicio">Cómo funciona</a>
+        <a href="#buscador">Buscador</a>
+        <a href="#afiliacion">Afiliarse</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnOpenPortal">
+          <span class="dot-status" id="portalStatusDot"></span>
+          <span id="portalBtnLabel">Mi Cuenta</span>
+        </button>
+        <a href="#afiliacion" class="btn btn-primary btn-sm">Publicar material</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Hero Editorial -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Economía Circular · Argentina
+          </div>
+          <h1>
+            Exposición directa de <em>materiales reciclados</em>, sin intermediarios.
+          </h1>
+          <p class="hero-lead">
+            Impulsado bajo la visión global de <strong>Basura Cero</strong>, conectamos cooperativas de reciclaje y empresas recuperadoras de todo el país con industrias y compradores. No vendemos en la web: damos visibilidad para que acuerden directo por WhatsApp.
+          </p>
+          <div class="hero-ctas">
+            <a href="#buscador" class="btn btn-primary btn-lg">
+              Explorar materiales
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a href="#afiliacion" class="btn btn-outline btn-lg">Afiliar mi cooperativa o empresa</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="metric-value" id="metricProviders">8</span>
+              <span class="metric-label">Cooperativas y empresas activas</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value">0%</span>
+              <span class="metric-label">Comisión por venta</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value">100%</span>
+              <span class="metric-label">Contacto directo vía WhatsApp</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-card" aria-label="Resumen del modelo">
+          <div class="hero-card-header">
+            <span class="tag tag-green">Modelo No Convencional</span>
+            <span class="hero-card-code">AR · 2026</span>
+          </div>
+          <h2 class="hero-card-title">¿Por qué un E-Commerce sin carrito?</h2>
+          <p class="hero-card-desc">
+            Cada tonelada de material recuperado tiene particularidades de volumen, humedad, enfardado y logística. Por eso reemplazamos el checkout tradicional por una vidriera profesional con trato humano directo.
+          </p>
+          <ul class="hero-card-list">
+            <li>
+              <span class="check-icon" aria-hidden="true">✓</span>
+              <span><strong>Visibilidad federal:</strong> Mostrá qué recuperás y dónde estás ubicado.</span>
+            </li>
+            <li>
+              <span class="check-icon" aria-hidden="true">✓</span>
+              <span><strong>Búsqueda por cercanía:</strong> Reducí costos de flete y huella de carbono.</span>
+            </li>
+            <li>
+              <span class="check-icon" aria-hidden="true">✓</span>
+              <span><strong>Trato directo:</strong> Negociación transparente en el WhatsApp de cada empresa.</span>
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Objetivos de la Empresa / ONG -->
+    <section id="objetivos" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Nuestro Propósito</span>
+          <h2>Objetivos de Basura Cero Red Circular</h2>
+          <p>
+            Trabajamos en Argentina para transformar el circuito de residuos en una red productiva, transparente y trazable, poniendo en valor a quienes recuperan materiales día a día.
+          </p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <div class="pillar-num">01</div>
+            <h3>Visibilizar a las cooperativas</h3>
+            <p>
+              Las cooperativas de reciclaje suelen quedar fuera de los canales digitales comerciales. Les brindamos una vidriera profesional para mostrar su capacidad real de oferta.
+            </p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-num">02</div>
+            <h3>Acortar distancias logísticas</h3>
+            <p>
+              Facilitar el encuentro por cercanía geográfica reduce el costo del transporte, vuelve viable la compra de lotes medianos y disminuye las emisiones asociadas al traslado.
+            </p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-num">03</div>
+            <h3>Circularidad sin fricciones</h3>
+            <p>
+              Al no intervenir en el cobro ni cobrar comisiones por transacción, cada empresa mantiene sus propios precios, condiciones de entrega y relación directa con el comprador.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Servicio que brindamos -->
+    <section id="servicio" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Nuestro Servicio</span>
+          <h2>Exposición estratégica para vender mejor</h2>
+          <p>
+            No somos un intermediario financiero: vendemos un servicio de exposición y posicionamiento circular para que tu oferta llegue a compradores calificados.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <span class="step-label">Paso 1 · Afiliación</span>
+            <h3>Publicás tus materiales y ubicación</h3>
+            <p>
+              Tu cooperativa o empresa se afilia, accede a su cuenta y carga los materiales reciclados disponibles, formato (enfardado, molido, a granel) y zona de retiro.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <span class="step-label">Paso 2 · Descubrimiento</span>
+            <h3>Compradores filtran por cercanía y material</h3>
+            <p>
+              Industrias, recicladoras y emprendimientos buscan exactamente el material que necesitan y ven qué proveedores están más cerca de su planta o depósito.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <span class="step-label">Paso 3 · Coordinación</span>
+            <h3>Acuerdo directo por WhatsApp</h3>
+            <p>
+              Con un clic, el comprador inicia conversación en el WhatsApp oficial de tu empresa para consultar stock, precio, flete y coordinar el retiro.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Buscador de Materiales y Cooperativas -->
+    <section id="buscador" class="section section-alt">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">Directorio Circular</span>
+            <h2>Buscador de Materiales y Cooperativas</h2>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btnGeoSort">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span id="geoBtnText">Ordenar por cercanía</span>
+          </button>
+        </div>
+
+        <!-- Barra de filtros -->
+        <div class="search-panel">
+          <div class="search-input-wrap">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="search"
+              id="filterQuery"
+              placeholder="Buscar por material (ej. PET cristal, cartón corrugado), cooperativa o localidad..."
+              aria-label="Buscar materiales o cooperativas"
+            />
+          </div>
+
+          <div class="filters-row">
+            <div class="filter-field">
+              <label for="filterMaterial">Material</label>
+              <select id="filterMaterial">
+                <option value="all">Todos los materiales</option>
+                <option value="Plásticos">Plásticos (PET, PEAD, PP)</option>
+                <option value="Cartón y Papel">Cartón y Papel</option>
+                <option value="Vidrio">Vidrio</option>
+                <option value="Metales">Metales y Aluminio</option>
+                <option value="RAEE">RAEE (Electrónicos)</option>
+                <option value="Textil">Textil</option>
+                <option value="Madera">Madera y Pallets</option>
+                <option value="Orgánico">Orgánico y Compost</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filterZone">Zona / Cercanía</label>
+              <select id="filterZone">
+                <option value="all">Toda Argentina</option>
+                <option value="CABA">CABA</option>
+                <option value="GBA Norte">GBA Norte</option>
+                <option value="GBA Sur">GBA Sur</option>
+                <option value="GBA Oeste">GBA Oeste</option>
+                <option value="Córdoba">Córdoba</option>
+                <option value="Santa Fe">Santa Fe / Rosario</option>
+                <option value="Mendoza">Mendoza</option>
+                <option value="Patagonia">Patagonia</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filterFormat">Formato</label>
+              <select id="filterFormat">
+                <option value="all">Cualquier formato</option>
+                <option value="Enfardado">Enfardado</option>
+                <option value="Molido">Molido / Escamas</option>
+                <option value="Peletizado">Peletizado</option>
+                <option value="A granel">A granel</option>
+                <option value="Clasificado">Clasificado</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filterType">Proveedor</label>
+              <select id="filterType">
+                <option value="all">Cooperativas y Empresas</option>
+                <option value="Cooperativa">Cooperativa de Reciclaje</option>
+                <option value="Empresa">Empresa Recicladora</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-ghost btn-sm reset-btn" id="btnResetFilters">
+              Limpiar filtros
+            </button>
+          </div>
+
+          <div class="results-meta">
+            <span id="resultsCount">Mostrando 8 proveedores</span>
+            <span id="geoStatusBadge" class="geo-badge hidden"></span>
+          </div>
+        </div>
+
+        <!-- Grilla de resultados -->
+        <div class="providers-grid" id="providersGrid" aria-live="polite">
+          <!-- Renderizado dinámico desde js/app.js -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <p>No encontramos proveedores con esa combinación de filtros.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="btnEmptyReset">Ver todos los materiales</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sistema de Afiliación y Membresías (Sin precios públicos) -->
+    <section id="afiliacion" class="section">
+      <div class="container affiliation-layout">
+        <div class="affiliation-info">
+          <span class="section-kicker">Sumate a la Red</span>
+          <h2>Afiliá tu cooperativa o empresa</h2>
+          <p class="affiliation-lead">
+            Obtené tu perfil verificado en Basura Cero Argentina, cuenta propia para actualizar tus materiales en cualquier momento y botón directo a tu WhatsApp comercial.
+          </p>
+
+          <div class="membership-box">
+            <div class="membership-box-head">
+              <h3>Modalidades de Membresía</h3>
+              <span class="tag tag-green">Tarifas preferenciales por plazo</span>
+            </div>
+            <p class="membership-note">
+              Ofrecemos planes flexibles de exposición en un único pago por período. <strong>Cuanto mayor es el plazo de afiliación que elegís, menor resulta el valor equivalente mensual.</strong> Los valores se informan de manera personalizada según el tipo de organización al completar tu solicitud.
+            </p>
+            <div class="plans-grid" id="plansPreview">
+              <div class="plan-pill" data-plan="Mensual">
+                <strong>Mensual</strong>
+                <span>Renovación mes a mes</span>
+              </div>
+              <div class="plan-pill" data-plan="Trimestral">
+                <strong>Trimestral</strong>
+                <span>3 meses · Tarifa bonificada</span>
+              </div>
+              <div class="plan-pill" data-plan="Semestral">
+                <strong>Semestral</strong>
+                <span>6 meses · Mayor ahorro</span>
+              </div>
+              <div class="plan-pill" data-plan="Anual">
+                <strong>Anual</strong>
+                <span>12 meses · Máximo beneficio</span>
+              </div>
+            </div>
+          </div>
+
+          <ul class="affiliation-perks">
+            <li>Cuenta propia para cargar, pausar o editar materiales publicados.</li>
+            <li>Posicionamiento en búsquedas por cercanía y rubro en toda Argentina.</li>
+            <li>Asesoramiento inicial de nuestro equipo para optimizar tu ficha.</li>
+          </ul>
+        </div>
+
+        <form class="affiliation-form" id="affiliationForm" novalidate>
+          <div class="wizard-header">
+            <h3>Registro y Afiliación</h3>
+            <p class="form-sub">Completá los 3 pasos para publicar tus materiales en la red.</p>
+            <div class="wizard-steps" aria-label="Progreso del registro">
+              <div class="wizard-step active" data-step-indicator="1">
+                <span class="wizard-step-num">1</span>
+                <span>Cuenta</span>
+              </div>
+              <div class="wizard-step" data-step-indicator="2">
+                <span class="wizard-step-num">2</span>
+                <span>Empresa</span>
+              </div>
+              <div class="wizard-step" data-step-indicator="3">
+                <span class="wizard-step-num">3</span>
+                <span>Materiales</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paso 1: Cuenta (Google o Email) -->
+          <div class="wizard-pane" data-step="1">
+            <button type="button" class="btn-google" id="btnGoogleSignup">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+              </svg>
+              <span>Continuar con Google</span>
+            </button>
+            <div class="wizard-divider"><span>o registrate con tu correo</span></div>
+
+            <div class="form-group">
+              <label for="affEmail">Correo electrónico (será tu usuario) *</label>
+              <input type="email" id="affEmail" required placeholder="contacto@cooperativa.org.ar" />
+            </div>
+            <div class="form-group">
+              <label for="affPassword">Contraseña para tu cuenta *</label>
+              <input type="password" id="affPassword" required minlength="6" placeholder="Mínimo 6 caracteres" />
+            </div>
+
+            <div class="wizard-nav">
+              <span></span>
+              <button type="button" class="btn btn-primary" id="btnStep1Next">Siguiente: Datos de empresa</button>
+            </div>
+          </div>
+
+          <!-- Paso 2: Información de la Empresa -->
+          <div class="wizard-pane hidden" data-step="2">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="affName">Nombre de la Empresa / Cooperativa *</label>
+                <input type="text" id="affName" required placeholder="Ej. Cooperativa EcoSur" />
+              </div>
+              <div class="form-group">
+                <label for="affType">Tipo de organización *</label>
+                <select id="affType" required>
+                  <option value="Cooperativa">Cooperativa de Reciclaje</option>
+                  <option value="Empresa">Empresa Recicladora / Recuperadora</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="affZone">Zona / Provincia *</label>
+                <select id="affZone" required>
+                  <option value="CABA">CABA</option>
+                  <option value="GBA Norte">GBA Norte</option>
+                  <option value="GBA Sur">GBA Sur</option>
+                  <option value="GBA Oeste">GBA Oeste</option>
+                  <option value="Córdoba">Córdoba</option>
+                  <option value="Santa Fe">Santa Fe / Rosario</option>
+                  <option value="Mendoza">Mendoza</option>
+                  <option value="Patagonia">Patagonia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="affCity">Localidad / Barrio *</label>
+                <input type="text" id="affCity" required placeholder="Ej. Avellaneda, Buenos Aires" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="affWhatsapp">WhatsApp comercial *</label>
+                <input type="tel" id="affWhatsapp" required placeholder="Ej. +54 9 11 5555-1234" />
+              </div>
+              <div class="form-group">
+                <label for="affPlan">Plan de membresía de interés *</label>
+                <select id="affPlan" required>
+                  <option value="Mensual">Mensual (1 pago mensual)</option>
+                  <option value="Trimestral">Trimestral (3 meses · bonificado)</option>
+                  <option value="Semestral" selected>Semestral (6 meses · mayor ahorro)</option>
+                  <option value="Anual">Anual (12 meses · mejor tarifa)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="wizard-nav">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnStep2Back">Volver</button>
+              <button type="button" class="btn btn-primary" id="btnStep2Next">Siguiente: Publicar materiales</button>
+            </div>
+          </div>
+
+          <!-- Paso 3: Publicar Materiales -->
+          <div class="wizard-pane hidden" data-step="3">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="affMaterialCat">Categoría *</label>
+                <select id="affMaterialCat">
+                  <option value="Plásticos">Plásticos (PET, PEAD, PP)</option>
+                  <option value="Cartón y Papel">Cartón y Papel</option>
+                  <option value="Vidrio">Vidrio</option>
+                  <option value="Metales">Metales y Aluminio</option>
+                  <option value="RAEE">RAEE (Electrónicos)</option>
+                  <option value="Textil">Textil</option>
+                  <option value="Madera">Madera y Pallets</option>
+                  <option value="Orgánico">Orgánico y Compost</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="affFormat">Formato habitual *</label>
+                <select id="affFormat">
+                  <option value="Enfardado">Enfardado</option>
+                  <option value="Molido">Molido / Escamas</option>
+                  <option value="Peletizado">Peletizado</option>
+                  <option value="A granel">A granel</option>
+                  <option value="Clasificado">Clasificado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="affMaterialsDesc">Material que vendés *</label>
+                <input type="text" id="affMaterialsDesc" placeholder="Ej. PET cristal enfardado" />
+              </div>
+              <div class="form-group">
+                <label for="affMaterialCap">Capacidad mensual aprox.</label>
+                <input type="text" id="affMaterialCap" placeholder="Ej. 10 tn/mes" />
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-outline btn-sm" id="btnAddDraftMaterial" style="margin-bottom:14px;">
+              + Agregar material a la lista
+            </button>
+
+            <div id="draftMaterialsList" class="draft-materials-list"></div>
+
+            <div class="wizard-nav">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnStep3Back">Volver</button>
+              <button type="submit" class="btn btn-primary">Finalizar y publicar en la red</button>
+            </div>
+          </div>
+
+          <div class="form-feedback hidden" id="affFeedback" role="status"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Basura Cero · Argentina</strong>
+        <p>Plataforma de exposición para la economía circular. Conectamos oferta y demanda de materiales recuperados sin intermediar en la venta.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#objetivos">Objetivos</a>
+        <a href="#servicio">Servicio</a>
+        <a href="#buscador">Buscador</a>
+        <a href="#afiliacion">Afiliación</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Ficha completa de proveedor -->
+  <div class="modal-backdrop hidden" id="providerModal" role="dialog" aria-modal="true" aria-labelledby="modalProviderName">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeProviderModal" aria-label="Cerrar ficha">&times;</button>
+      <div id="providerModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Portal de Cuenta de Empresa -->
+  <div class="modal-backdrop hidden" id="portalModal" role="dialog" aria-modal="true" aria-labelledby="portalModalTitle">
+    <div class="modal-card modal-portal">
+      <button type="button" class="modal-close" id="closePortalModal" aria-label="Cerrar portal">&times;</button>
+      <div id="portalModalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
