@@ -790,6 +790,16 @@ button, input, select {
   font-size: 0.84rem;
 }
 
+.modal-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-right: 42px;
+}
+
 .admin-row {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -984,7 +994,8 @@ button, input, select {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-bottom: 10px;
 }
 
@@ -1378,6 +1389,21 @@ button, input, select {
     padding: 0 16px;
   }
 
+  .header-inner {
+    gap: 10px;
+  }
+
+  #portalBtnLabel {
+    max-width: 118px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  input,
+  select {
+    font-size: 16px !important;
+  }
+
   .pillars-grid,
   .steps-grid,
   .providers-grid,
@@ -1412,6 +1438,15 @@ button, input, select {
     padding: 20px 16px;
   }
 
+  .wizard-nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .wizard-nav .btn {
+    width: 100%;
+  }
+
   .provider-actions {
     flex-direction: column;
     align-items: stretch;
@@ -1425,8 +1460,23 @@ button, input, select {
     grid-template-columns: 1fr;
   }
 
+  .affiliate-logo-card {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
   .hide-xs {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-text small {
+    display: none;
+  }
+
+  .wizard-steps-2 {
+    grid-template-columns: 1fr;
   }
 }
 

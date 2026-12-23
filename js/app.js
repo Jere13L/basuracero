@@ -784,7 +784,7 @@
       .join("");
 
     el.portalModalBody.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+      <div class="modal-head-row">
         <div>
           <span class="tag tag-green">${escapeHtml(statusLabels[prov.status] || prov.plan)}</span>
           <h2 id="portalModalTitle" style="margin:6px 0 2px;font-size:1.35rem;">${escapeHtml(prov.name)}</h2>
@@ -972,7 +972,7 @@
       .join("");
 
     el.adminModalBody.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+      <div class="modal-head-row">
         <div>
           <span class="section-kicker">Panel de Moderación</span>
           <h2 id="adminModalTitle" style="margin:0;font-size:1.35rem;">Gestión de Membresías</h2>
