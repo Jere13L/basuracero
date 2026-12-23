@@ -113,6 +113,19 @@
       </div>
     </section>
 
+    <!-- Carrusel infinito de empresas y cooperativas afiliadas -->
+    <section class="marquee-section" aria-label="Empresas y cooperativas afiliadas">
+      <div class="container marquee-header">
+        <span class="section-kicker" style="margin:0;">Red Activa en Argentina</span>
+        <span class="marquee-sub">Cooperativas y empresas que ya exponen en Basura Cero</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track" id="affiliatesMarqueeTrack">
+          <!-- Renderizado dinámico e infinito desde js/app.js -->
+        </div>
+      </div>
+    </section>
+
     <!-- Objetivos de la Empresa / ONG -->
     <section id="objetivos" class="section section-alt">
       <div class="container">
@@ -432,6 +445,7 @@
                 <select id="affType" required>
                   <option value="Cooperativa">Cooperativa de Reciclaje</option>
                   <option value="Empresa">Empresa Recicladora / Recuperadora</option>
+                  <option value="Industria">Industria Compradora</option>
                 </select>
               </div>
             </div>

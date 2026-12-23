@@ -76,6 +76,8 @@
     closeDemandModal: document.getElementById("closeDemandModal"),
     demandForm: document.getElementById("demandForm"),
 
+    affiliatesMarqueeTrack: document.getElementById("affiliatesMarqueeTrack"),
+
     adminModal: document.getElementById("adminModal"),
     adminModalBody: document.getElementById("adminModalBody"),
     closeAdminModal: document.getElementById("closeAdminModal"),
@@ -185,6 +187,46 @@
     el.demandView.classList.toggle("hidden", tab !== "demand");
     el.btnOpenDemandModal.classList.toggle("hidden", tab !== "demand");
     el.btnGeoSort.classList.toggle("hidden", tab !== "supply");
+  }
+
+  function getInitials(name) {
+    return String(name || "BC")
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("") || "BC";
+  }
+
+  function renderMarquee() {
+    if (!el.affiliatesMarqueeTrack) return;
+    const active = providers.filter((p) => p.status === "active");
+    if (active.length === 0) {
+      el.affiliatesMarqueeTrack.innerHTML = "";
+      return;
+    }
+
+    const buildItems = () =>
+      active
+        .map((p) => {
+          const logoHtml = p.logoUrl
+            ? `<img src="${escapeHtml(p.logoUrl)}" alt="${escapeHtml(p.name)}" />`
+            : escapeHtml(getInitials(p.name));
+
+          return `
+            <button type="button" class="affiliate-logo-card" data-view-provider="${escapeHtml(p.id)}" title="Ver ficha de ${escapeHtml(p.name)}">
+              <span class="affiliate-logo-mark">${logoHtml}</span>
+              <span class="affiliate-logo-info">
+                <strong>${escapeHtml(p.name)}</strong>
+                <span>${escapeHtml(p.type)} · ${escapeHtml(p.zone)}</span>
+              </span>
+            </button>
+          `;
+        })
+        .join("");
+
+    // Duplicar pista para loop infinito continuo de izquierda a derecha
+    el.affiliatesMarqueeTrack.innerHTML = buildItems() + buildItems();
   }
 
   // --- Filtrado y Renderizado de Oferta ---
@@ -944,6 +986,7 @@
 
         saveStorage(STORAGE_KEYS.providers, providers);
         renderProviders();
+        renderMarquee();
         renderAdminContent();
       });
     });
@@ -981,6 +1024,13 @@
       if (btn) openProviderModal(btn.getAttribute("data-view-provider"));
     });
 
+    if (el.affiliatesMarqueeTrack) {
+      el.affiliatesMarqueeTrack.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-view-provider]");
+        if (btn) openProviderModal(btn.getAttribute("data-view-provider"));
+      });
+    }
+
     el.closeProviderModal.addEventListener("click", () => el.providerModal.classList.add("hidden"));
     el.providerModal.addEventListener("click", (e) => {
       if (e.target === el.providerModal) el.providerModal.classList.add("hidden");
@@ -992,7 +1042,35 @@
       if (e.target === el.portalModal) el.portalModal.classList.add("hidden");
     });
 
-    el.btnOpenDemandModal.addEventListener("click", () => el.demandModal.classList.remove("hidden"));
+    el.btnOpenDemandModal.addEventListener("click", () => {
+      const acc = sessionEmail ? accounts.find((a) => a.email === sessionEmail) : null;
+      const prov = acc ? providers.find((p) => p.id === acc.providerId) : null;
+
+      if (!prov || prov.status !== "active") {
+        el.portalModalBody.innerHTML = `
+          <span class="section-kicker">Exclusivo para Afiliados</span>
+          <h2 id="portalModalTitle" style="margin:0 0 8px;">Necesitás estar afiliado para publicar</h2>
+          <p style="margin:0 0 18px;font-size:0.92rem;color:var(--ink-muted);">
+            Tanto para publicar materiales en venta como para publicar búsquedas de compra en <strong>Demanda Industrial</strong>, tu empresa o cooperativa debe contar con una membresía activa en Basura Cero.
+          </p>
+          <div style="display:grid;gap:10px;">
+            <button type="button" class="btn btn-primary btn-block" id="btnDemandGoLogin">Ya tengo cuenta · Ingresar</button>
+            <a href="#afiliacion" class="btn btn-outline btn-block" id="btnDemandGoAffiliate">Afiliar mi empresa ahora</a>
+          </div>
+        `;
+        el.portalModal.classList.remove("hidden");
+        document.getElementById("btnDemandGoLogin").addEventListener("click", () => renderPortalContent());
+        document.getElementById("btnDemandGoAffiliate").addEventListener("click", () => {
+          el.portalModal.classList.add("hidden");
+        });
+        return;
+      }
+
+      document.getElementById("demCompany").value = prov.name;
+      document.getElementById("demZone").value = prov.zone;
+      document.getElementById("demWhatsapp").value = prov.whatsapp;
+      el.demandModal.classList.remove("hidden");
+    });
     el.closeDemandModal.addEventListener("click", () => el.demandModal.classList.add("hidden"));
     el.demandModal.addEventListener("click", (e) => {
       if (e.target === el.demandModal) el.demandModal.classList.add("hidden");
@@ -1119,6 +1197,7 @@
   initEvents();
   syncPlanPills();
   updateHeaderSession();
+  renderMarquee();
   renderProviders();
   renderDemands();
 })();
